@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Para ti 🌹</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #030306;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: 'Courier New', monospace;
+    }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    let width, height, particles = [];
+    const words = ['dream()', 'bloom()', 'love', 'hope', 'create()', 'life', '✨', '♥', '*'];
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      initRose();
+    }
+
+    function initRose() {
+      particles = [];
+      const s = Math.min(width, height) * 0.0021;
+      const cx = width / 2;
+      const cy = height * 0.36;
+
+      // 1. Capullo de rosa compacto con capas de pétalos envueltos
+      for (let i = 0; i < 850; i++) {
+        const u = Math.random(); // 0 (centro) a 1 (borde)
+        const angle = Math.random() * Math.PI * 2;
+        
+        // Forma de copa/capullo: más ancha arriba y redondeada abajo
+        const yNorm = (Math.random() * 2 - 1); // -1 arriba, 1 abajo
+        const cupWidth = (1 - 0.35 * Math.pow(yNorm + 0.15, 2)) * (0.65 + 0.35 * Math.sin((yNorm + 1) * Math.PI * 0.6));
+        
+        // Pliegues internos de pétalos
+        const petalWave = Math.sin(angle * 3 + yNorm * 4 + u * 5) * 8 * s;
+        
+        const rx = 58 * s * cupWidth * Math.sqrt(u) + petalWave * 0.5;
+        const ry = 76 * s;
+
+        const x = cx + Math.cos(angle) * rx;
+        const y = cy + yNorm * ry * Math.sqrt(u) + Math.sin(angle) * 10 * s * u;
+
+        // Degradado de color: centro rosa claro/neón, bordes carmesí intenso
+        let color = '#ff1744';
+        if (u < 0.42 && yNorm < 0.2) color = '#ff80ab';
+        else if (u < 0.72) color = '#ff1e56';
+        else if (Math.sin(angle * 3 + yNorm * 4) > 0.3) color = '#ff5277';
+
+        addParticle(x, y, color, Math.random() < 0.18);
+      }
+
+      // 2. Sépalos (hojitas verdes abrazando la base de la flor)
+      const baseFlowerY = cy + 68 * s;
+      for (let i = 0; i < 110; i++) {
+        const side = i % 2 === 0 ? 1 : -1;
+        const t = Math.random();
+        const x = cx + side * (t * 48 * s) + (Math.random() - 0.5) * 6 * s;
+        const y = baseFlowerY + Math.sin(t * Math.PI) * 12 * s - t * 14 * s;
+        addParticle(x, y, '#1ed760', Math.random() < 0.25);
+      }
+
+      // 3. Tallo estilizado con ligera curva natural
+      const stemBottom = cy + 265 * s;
+      for (let i = 0; i < 240; i++) {
+        const t = i / 240;
+        const curve = Math.sin(t * Math.PI) * 12 * s;
+        const x = cx + curve + (Math.random() - 0.5) * 5.5 * s;
+        const y = baseFlowerY + t * (stemBottom - baseFlowerY);
+        addParticle(x, y, t < 0.2 ? '#1ed760' : '#159c42', Math.random() < 0.16);
+      }
+
+      // 4. Hojas del tallo bien definidas
+      const leaves = [
+        { yOff: 125 * s, dir: -1, len: 75 * s, angle: -0.35 },
+        { yOff: 175 * s, dir: 1, len: 80 * s, angle: -0.35 }
+      ];
+      leaves.forEach(leaf => {
+        const stemX = cx + Math.sin((leaf.yOff / (stemBottom - baseFlowerY)) * Math.PI) * 12 * s;
+        for (let i = 0; i < 150; i++) {
+          const t = Math.random();
+          const widthEnv = Math.sin(t * Math.PI) * 20 * s;
+          const v = (Math.random() * 2 - 1) * widthEnv;
+          
+          const lx = t * leaf.len * leaf.dir;
+          const ly = v + Math.abs(lx) * leaf.angle;
+
+          addParticle(
+            stemX + lx,
+            baseFlowerY + leaf.yOff + ly,
+            Math.abs(v) < 3 * s ? '#69f0ae' : '#1db954',
+            Math.random() < 0.22
+          );
+        }
+      });
+
+      // 5. Destellos flotantes de fondo
+      for (let i = 0; i < 75; i++) {
+        particles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          tx: 0, ty: 0, sx: 0, sy: 0,
+          color: Math.random() > 0.5 ? '#ff4d79' : '#3be8b0',
+          text: Math.random() > 0.5 ? '♥' : '·',
+          isText: true,
+          bg: true,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function addParticle(tx, ty, color, isText) {
+      particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        sx: Math.random() * width,
+        sy: Math.random() * height,
+        tx, ty,
+        color,
+        text: words[Math.floor(Math.random() * words.length)],
+        isText,
+        bg: false,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    let startTime = performance.now();
+    const CYCLE_DURATION = 11000;
+
+    function animate(now) {
+      const elapsed = (now - startTime) % CYCLE_DURATION;
+      const progress = elapsed / CYCLE_DURATION;
+
+      ctx.fillStyle = 'rgba(3, 3, 6, 0.26)';
+      ctx.fillRect(0, 0, width, height);
+
+      let assemble = 1;
+      if (progress < 0.30) {
+        const t = progress / 0.30;
+        assemble = 1 - Math.pow(1 - t, 3);
+      } else if (progress < 0.80) {
+        assemble = 1;
+      } else {
+        const t = (progress - 0.80) / 0.20;
+        assemble = 1 - Math.pow(t, 2);
+      }
+
+      const fontSize = Math.max(9, Math.min(width, height) * 0.015);
+      ctx.font = `${fontSize}px Courier New`;
+
+      for (let p of particles) {
+        if (p.bg) {
+          p.y -= 0.35;
+          if (p.y < 0) p.y = height;
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = 0.3 + 0.3 * Math.sin(now * 0.003 + p.phase);
+          ctx.fillText(p.text, p.x, p.y);
+          continue;
+        }
+
+        const pulse = assemble === 1 ? Math.sin(now * 0.003 + p.phase) * 1.6 : 0;
+        const targetX = p.sx + (p.tx - p.sx) * assemble + pulse;
+        const targetY = p.sy + (p.ty - p.sy) * assemble + pulse;
+
+        p.x += (targetX - p.x) * 0.14;
+        p.y += (targetY - p.y) * 0.14;
+
+        ctx.globalAlpha = 0.7 + 0.3 * assemble;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = assemble > 0.8 ? 7 : 2;
+
+        if (p.isText) {
+          ctx.fillText(p.text, p.x, p.y);
+        } else {
+          ctx.fillRect(p.x, p.y, 2.3, 2.3);
+        }
+      }
+
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
